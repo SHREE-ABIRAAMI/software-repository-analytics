@@ -1,0 +1,15 @@
+[project]
+name = "repo-analytics-backend"
+version = "0.1.0"
+description = "Software Repository Analytics and Predictive Maintenance Intelligence Platform"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+

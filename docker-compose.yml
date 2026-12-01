@@ -1,0 +1,51 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-repoanalytics}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-repoanalytics_dev_only}
+      POSTGRES_DB: ${POSTGRES_DB:-repo_analytics}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-repoanalytics} -d ${POSTGRES_DB:-repo_analytics}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 512m
+
+  backend:
+    build:
+      context: ./backend
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-repoanalytics}:${POSTGRES_PASSWORD:-repoanalytics_dev_only}@postgres:5432/${POSTGRES_DB:-repo_analytics}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      API_ACCESS_KEY: ${API_ACCESS_KEY:-}
+      DATA_DIR: /app/data
+      REPOS_CACHE_DIR: /app/data/repos
+    volumes:
+      - repo_data:/app/data
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: 1536m
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: /api/v1
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+    mem_limit: 128m
+
+volumes:
+  pg_data:
+  repo_data:
+
